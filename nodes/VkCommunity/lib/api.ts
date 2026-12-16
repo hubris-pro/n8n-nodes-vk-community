@@ -113,7 +113,8 @@ type RefreshHelpers = { refreshOAuth2Token?: (name: string) => Promise<unknown> 
 export async function refreshVkIdToken(ctx: VkContext): Promise<void> {
 	const helpers = ctx.helpers as unknown as RefreshHelpers;
 	if (typeof helpers.refreshOAuth2Token === 'function') {
-		await helpers.refreshOAuth2Token.call(ctx.helpers, VK_ID_CREDENTIAL);
+		// The helper reads the credential through `this`, so it must run in the node context.
+		await helpers.refreshOAuth2Token.call(ctx, VK_ID_CREDENTIAL);
 		return;
 	}
 	// Older n8n: ask a URL that answers 404 and declare 404 the "token expired" status. n8n then

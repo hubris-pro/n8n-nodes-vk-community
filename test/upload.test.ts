@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
 	attachmentString,
 	uploadAttachment,
 	uploadKindFromMime,
+	uploadRetryDelay,
+	UPLOAD_ATTEMPTS,
 } from '../nodes/VkCommunity/lib/upload';
 import { fakeContext, vkAnswers } from './helpers';
 
@@ -75,14 +77,82 @@ describe('uploadAttachment', () => {
 		expect((uploads[0].body as FormData).get('file')).toBeInstanceOf(Blob);
 	});
 
-	it('fails clearly when the upload server rejects the file', async () => {
+	it('fails clearly when every upload server rejects the file', async () => {
+		uploadRetryDelay.ms = 0;
 		const { ctx, helpers } = fakeContext(
 			{},
 			vkAnswers({ 'photos.getMessagesUploadServer': { upload_url: 'https://u.example' } }),
 		);
-		helpers.httpRequest.mockResolvedValueOnce({ statusCode: 200, body: '{"error":"bad"}' });
+		helpers.httpRequest.mockResolvedValue({ statusCode: 200, body: '{"error":"no_file"}' });
 		await expect(
 			uploadAttachment(ctx, 0, 1, 'photo', Buffer.from('x'), 'a.png', 'image/png'),
 		).rejects.toThrow('did not accept the file');
+	});
+
+	describe('when the upload server answers 5xx', () => {
+		beforeEach(() => {
+			uploadRetryDelay.ms = 0;
+		});
+
+		it('asks for a fresh upload URL and posts the file again', async () => {
+			const { ctx, calls, helpers, uploads } = fakeContext(
+				{},
+				vkAnswers({
+					'docs.getMessagesUploadServer': { upload_url: 'https://upload.example/d' },
+					'docs.save': { type: 'doc', doc: { id: 3, owner_id: 2 } },
+				}),
+			);
+			helpers.httpRequest.mockResolvedValueOnce({ statusCode: 504, body: 'Gateway Timeout' });
+			const attachment = await uploadAttachment(
+				ctx,
+				0,
+				42,
+				'doc',
+				Buffer.from('x'),
+				'r.txt',
+				'text/plain',
+			);
+			expect(attachment).toBe('doc2_3');
+			expect(calls.filter((c) => c.method === 'docs.getMessagesUploadServer')).toHaveLength(2);
+			expect(uploads).toHaveLength(1);
+		});
+
+		it('gives up after the last attempt with the HTTP status in the error', async () => {
+			const { ctx, helpers } = fakeContext(
+				{},
+				vkAnswers({ 'photos.getMessagesUploadServer': { upload_url: 'https://u.example' } }),
+			);
+			helpers.httpRequest.mockResolvedValue({ statusCode: 500, body: 'down' });
+			await expect(
+				uploadAttachment(ctx, 0, 1, 'photo', Buffer.from('x'), 'a.png', 'image/png'),
+			).rejects.toThrow('HTTP 500');
+			expect(helpers.httpRequest).toHaveBeenCalledTimes(UPLOAD_ATTEMPTS);
+		});
+
+		it('treats 405 of a broken upload server as retryable', async () => {
+			const { ctx, helpers } = fakeContext(
+				{},
+				vkAnswers({
+					'photos.getMessagesUploadServer': { upload_url: 'https://u.example' },
+					'photos.saveMessagesPhoto': [{ id: 9, owner_id: 1 }],
+				}),
+			);
+			helpers.httpRequest.mockResolvedValueOnce({ statusCode: 405, body: 'Not Allowed' });
+			await expect(
+				uploadAttachment(ctx, 0, 1, 'photo', Buffer.from('x'), 'a.png', 'image/png'),
+			).resolves.toBe('photo1_9');
+		});
+
+		it('does not retry a 4xx answer about the file', async () => {
+			const { ctx, helpers } = fakeContext(
+				{},
+				vkAnswers({ 'photos.getMessagesUploadServer': { upload_url: 'https://u.example' } }),
+			);
+			helpers.httpRequest.mockResolvedValue({ statusCode: 413, body: 'too large' });
+			await expect(
+				uploadAttachment(ctx, 0, 1, 'photo', Buffer.from('x'), 'a.png', 'image/png'),
+			).rejects.toThrow('HTTP 413');
+			expect(helpers.httpRequest).toHaveBeenCalledTimes(1);
+		});
 	});
 });

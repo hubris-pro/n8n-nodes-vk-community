@@ -1,10 +1,26 @@
 import type { IDataObject, IExecuteFunctions, IHttpRequestOptions, JsonObject } from 'n8n-workflow';
-import { NodeApiError, NodeOperationError } from 'n8n-workflow';
+import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 import { vkRequest } from './api';
 
 export type UploadKind = 'photo' | 'doc';
 
 const PHOTO_MIME = new Set(['image/jpeg', 'image/jpg', 'image/pjpeg', 'image/png', 'image/gif']);
+
+/**
+ * Attempts per file. VK upload servers (pu.vk.ru) are picked at random and some of them fail:
+ * HTTP 500, 504, 405 or 200 with {"error":"no_file"} for a valid file. Another server, from a
+ * fresh upload URL, usually accepts the same file.
+ */
+export const UPLOAD_ATTEMPTS = 4;
+/** Pause before the next attempt; tests set it to 0. */
+export const uploadRetryDelay = { ms: 1500 };
+
+/** HTTP statuses of the upload server that are not about the file itself. */
+const RETRYABLE_UPLOAD_STATUS = new Set([405, 408, 429]);
+
+type PostResult =
+	| { ok: true; data: IDataObject }
+	| { ok: false; retryable: boolean; error: NodeApiError | NodeOperationError };
 
 /** At least 5 minutes, plus 1 second per megabyte for large files. */
 export function uploadTimeoutMs(size: number): number {
@@ -37,7 +53,7 @@ function parseUploadResponse(raw: unknown): IDataObject | undefined {
 	}
 }
 
-/** POST one file to a VK upload server and return the parsed JSON answer. */
+/** POST one file to a VK upload server; the parsed JSON answer or why it failed. */
 async function postFile(
 	ctx: IExecuteFunctions,
 	itemIndex: number,
@@ -46,7 +62,7 @@ async function postFile(
 	buffer: Buffer,
 	fileName: string,
 	mimeType: string,
-): Promise<IDataObject> {
+): Promise<PostResult> {
 	const form = new FormData();
 	form.append(
 		field,
@@ -68,10 +84,15 @@ async function postFile(
 	try {
 		response = (await ctx.helpers.httpRequest(request)) as { statusCode: number; body: unknown };
 	} catch (error) {
-		throw new NodeApiError(ctx.getNode(), error as JsonObject, { itemIndex });
+		// Network failures (reset, timeout) are worth another server too.
+		return {
+			ok: false,
+			retryable: true,
+			error: new NodeApiError(ctx.getNode(), error as JsonObject, { itemIndex }),
+		};
 	}
 	if (response.statusCode >= 400) {
-		throw new NodeApiError(
+		const error = new NodeApiError(
 			ctx.getNode(),
 			{ statusCode: response.statusCode, body: String(response.body ?? '') },
 			{
@@ -80,15 +101,39 @@ async function postFile(
 				itemIndex,
 			},
 		);
+		const retryable =
+			response.statusCode >= 500 || RETRYABLE_UPLOAD_STATUS.has(response.statusCode);
+		return { ok: false, retryable, error };
 	}
 	const parsed = parseUploadResponse(response.body);
 	if (!parsed || parsed.error) {
-		throw new NodeOperationError(ctx.getNode(), 'VK upload server did not accept the file', {
-			itemIndex,
-			description: `Answer of the upload server: ${String(response.body ?? '').slice(0, 500)}`,
-		});
+		const error = new NodeOperationError(
+			ctx.getNode(),
+			'VK upload server did not accept the file',
+			{
+				itemIndex,
+				description: `Answer of the upload server: ${String(response.body ?? '').slice(0, 500)}`,
+			},
+		);
+		return { ok: false, retryable: true, error };
 	}
-	return parsed;
+	return { ok: true, data: parsed };
+}
+
+/**
+ * Ask for an upload URL and post the file; on a failure of the upload server, again with a
+ * fresh URL. The last failure is reported as is.
+ */
+async function uploadWithRetry(
+	getUploadUrl: () => Promise<string>,
+	post: (url: string) => Promise<PostResult>,
+): Promise<IDataObject> {
+	for (let attempt = 1; ; attempt++) {
+		const result = await post(await getUploadUrl());
+		if (result.ok) return result.data;
+		if (!result.retryable || attempt >= UPLOAD_ATTEMPTS) throw result.error;
+		await sleep(uploadRetryDelay.ms * attempt);
+	}
 }
 
 interface SavedObject {
@@ -105,17 +150,14 @@ async function uploadPhoto(
 	fileName: string,
 	mimeType: string,
 ): Promise<string> {
-	const server = await vkRequest<{ upload_url: string }>(ctx, 'photos.getMessagesUploadServer', {
-		peer_id: peerId,
-	});
-	const uploaded = await postFile(
-		ctx,
-		itemIndex,
-		server.upload_url,
-		'photo',
-		buffer,
-		fileName,
-		mimeType,
+	const uploaded = await uploadWithRetry(
+		async () =>
+			(
+				await vkRequest<{ upload_url: string }>(ctx, 'photos.getMessagesUploadServer', {
+					peer_id: peerId,
+				})
+			).upload_url,
+		async (url) => await postFile(ctx, itemIndex, url, 'photo', buffer, fileName, mimeType),
 	);
 	const saved = await vkRequest<SavedObject[]>(ctx, 'photos.saveMessagesPhoto', {
 		photo: uploaded.photo as string,
@@ -138,18 +180,15 @@ async function uploadDoc(
 	fileName: string,
 	mimeType: string,
 ): Promise<string> {
-	const server = await vkRequest<{ upload_url: string }>(ctx, 'docs.getMessagesUploadServer', {
-		peer_id: peerId,
-		type: 'doc',
-	});
-	const uploaded = await postFile(
-		ctx,
-		itemIndex,
-		server.upload_url,
-		'file',
-		buffer,
-		fileName,
-		mimeType,
+	const uploaded = await uploadWithRetry(
+		async () =>
+			(
+				await vkRequest<{ upload_url: string }>(ctx, 'docs.getMessagesUploadServer', {
+					peer_id: peerId,
+					type: 'doc',
+				})
+			).upload_url,
+		async (url) => await postFile(ctx, itemIndex, url, 'file', buffer, fileName, mimeType),
 	);
 	const saved = await vkRequest<{ type?: string; doc?: SavedObject }>(ctx, 'docs.save', {
 		file: uploaded.file as string,
