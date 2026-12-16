@@ -13,7 +13,7 @@ Russian version: [README.ru.md](README.ru.md)
 
 ## Installation
 
-Go to *Settings → Community Nodes → Install*, enter `n8n-nodes-vk-community` and confirm. On n8n Cloud and instances with verified nodes you can also find **VK Community** in the nodes panel.
+Go to *Settings → Community Nodes → Install*, enter `n8n-nodes-vk-community` and confirm.
 
 ## Credentials
 
@@ -65,13 +65,17 @@ The option **Enable Bot Features** (on by default) turns on "Bots capabilities" 
 
 ## Compatibility
 
-n8n 1.x and 2.x, Node.js 22 or newer.
+Requires n8n 1.x or later. Tested on n8n 2.50. Node.js 22 or newer.
 
 ## Changelog
 
 ### 0.2.0
 
-- Breaking: Wall → Edit Post is removed; the trigger no longer has manual confirmation string, secret or service key fields because it registers itself; Create Post has new fields.
+- Breaking: the trigger output is now `{ type, event_id, group_id, v, object }` instead of `{ eventType, groupId, eventId, object, _rawBody }`.
+- Breaking: Get History and Get Posts return one item per message or post instead of one `{ count, items }` item.
+- Breaking: Get Posts and Delete Post need the VK ID credential (no Service Key); enter the Owner ID again.
+- Breaking: Wall → Edit Post is removed.
+- Breaking: the credential no longer has Confirmation String, Secret Key and Service Key; the trigger registers itself. An empty "Trigger On" list is no longer "all events".
 - New: VK ID credential, many message, wall, user and group operations, keyboards, file upload, 23 trigger events. See [CHANGELOG.md](CHANGELOG.md).
 
 ## License

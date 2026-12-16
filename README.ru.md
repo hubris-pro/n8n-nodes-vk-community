@@ -13,7 +13,7 @@ English version: [README.md](README.md)
 
 ## Установка
 
-*Settings → Community Nodes → Install*, введите `n8n-nodes-vk-community` и подтвердите. В n8n Cloud и на инстансах с проверенными нодами **VK Community** можно найти в панели нод.
+*Settings → Community Nodes → Install*, введите `n8n-nodes-vk-community` и подтвердите.
 
 ## Учётные данные
 
@@ -65,13 +65,17 @@ n8n должен быть доступен из интернета по HTTPS. �
 
 ## Совместимость
 
-n8n 1.x и 2.x, Node.js 22 и новее.
+Нужен n8n 1.x или новее. Проверено на n8n 2.50. Node.js 22 и новее.
 
 ## История изменений
 
 ### 0.2.0
 
-- Ломающие изменения: убрана операция Wall → Edit Post; у триггера больше нет ручных полей строки подтверждения, секрета и сервисного ключа, он регистрируется сам; у Create Post другие поля.
+- Ломающее: выдача триггера теперь `{ type, event_id, group_id, v, object }` вместо `{ eventType, groupId, eventId, object, _rawBody }`.
+- Ломающее: Get History и Get Posts отдают по одному item на сообщение или пост, а не один item `{ count, items }`.
+- Ломающее: Get Posts и Delete Post требуют учётные данные VK ID (Service Key убран); Owner ID введите заново.
+- Ломающее: убрана операция Wall → Edit Post.
+- Ломающее: в учётных данных больше нет полей Confirmation String, Secret Key и Service Key, триггер регистрируется сам. Пустой список «Trigger On» больше не значит «все события».
 - Новое: учётные данные VK ID, операции для сообщений, стены, пользователей и сообществ, клавиатуры, загрузка файлов, 23 события триггера. Подробнее в [CHANGELOG.md](CHANGELOG.md).
 
 ## Лицензия
