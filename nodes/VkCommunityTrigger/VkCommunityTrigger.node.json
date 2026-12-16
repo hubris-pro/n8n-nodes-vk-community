@@ -1,0 +1,14 @@
+{
+	"node": "n8n-nodes-vk-community.vkCommunityTrigger",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Communication"],
+	"resources": {
+		"credentialDocumentation": [
+			{ "url": "https://github.com/wildbots-dev/n8n-nodes-vk-community#credentials" }
+		],
+		"primaryDocumentation": [
+			{ "url": "https://github.com/wildbots-dev/n8n-nodes-vk-community#readme" }
+		]
+	}
+}
