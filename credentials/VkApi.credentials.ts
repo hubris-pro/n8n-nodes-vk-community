@@ -40,7 +40,8 @@ export class VkApi implements ICredentialType {
 		properties: { headers: { Authorization: '=Bearer {{$credentials.accessToken}}' } },
 	};
 
-	// VK answers every failure with HTTP 200 and an `error` object, so the body is checked.
+	// VK answers every failure with HTTP 200 and an `error` object. n8n fails this rule when the value
+	// at `key` EQUALS `value`, so `undefined` means: fail when the answer has no `response.groups`.
 	test: ICredentialTestRequest = {
 		request: {
 			method: 'POST',
@@ -52,7 +53,7 @@ export class VkApi implements ICredentialType {
 			{
 				type: 'responseSuccessBody',
 				properties: {
-					key: 'error.error_msg',
+					key: 'response.groups',
 					value: undefined,
 					message: 'VK rejected the token. Use a community access token with the needed rights.',
 				},
