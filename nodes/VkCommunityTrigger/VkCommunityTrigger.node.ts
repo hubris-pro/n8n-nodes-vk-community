@@ -25,6 +25,9 @@ interface TriggerStaticData {
 	secret?: string;
 }
 
+/** VK error "Not found": the Callback API server does not exist (any more). */
+const SERVER_NOT_FOUND_CODE = 104;
+
 const TOO_MANY_SERVERS =
 	'This community already has 10 Callback API servers. Delete one you do not need in Manage → API usage → Callback API.';
 
@@ -120,6 +123,11 @@ export class VkCommunityTrigger implements INodeType {
 			async create(this: IHookFunctions): Promise<boolean> {
 				const webhookUrl = this.getNodeWebhookUrl('default') as string;
 				const staticData = this.getWorkflowStaticData('node') as TriggerStaticData;
+				// An empty list used to mean "all events" in 0.1.x; now VK would be subscribed to nothing.
+				const events = selectedEvents(this).filter((event) => EVENT_VALUES.includes(event));
+				if (events.length === 0) {
+					throw new NodeOperationError(this.getNode(), 'Select at least one event in "Trigger On"');
+				}
 				const groupId = await getGroupId(this);
 
 				// A server with the same URL from an earlier activation would receive every event twice.
@@ -132,10 +140,12 @@ export class VkCommunityTrigger implements INodeType {
 				);
 				for (const server of existing?.items ?? []) {
 					if (server.url === webhookUrl) {
-						await vkRequest(this, 'groups.deleteCallbackServer', {
-							group_id: groupId,
-							server_id: server.id,
-						});
+						await vkRequest(
+							this,
+							'groups.deleteCallbackServer',
+							{ group_id: groupId, server_id: server.id },
+							{ acceptCodes: [SERVER_NOT_FOUND_CODE] },
+						);
 					}
 				}
 
@@ -170,9 +180,7 @@ export class VkCommunityTrigger implements INodeType {
 					server_id: serverId,
 					api_version: DEFAULT_API_VERSION,
 				};
-				for (const event of selectedEvents(this)) {
-					if (EVENT_VALUES.includes(event)) settings[event] = true;
-				}
+				for (const event of events) settings[event] = true;
 				try {
 					await vkRequest(this, 'groups.setCallbackSettings', settings);
 				} catch (error) {
@@ -181,7 +189,7 @@ export class VkCommunityTrigger implements INodeType {
 						this,
 						'groups.deleteCallbackServer',
 						{ group_id: groupId, server_id: serverId },
-						{ acceptCodes: [100, 118] },
+						{ acceptCodes: [SERVER_NOT_FOUND_CODE] },
 					).catch(() => undefined);
 					throw new NodeApiError(this.getNode(), error as JsonObject);
 				}
@@ -196,17 +204,13 @@ export class VkCommunityTrigger implements INodeType {
 				const staticData = this.getWorkflowStaticData('node') as TriggerStaticData;
 				if (staticData.serverId !== undefined) {
 					const groupId = staticData.groupId ?? (await getGroupId(this));
-					try {
-						await vkRequest(this, 'groups.deleteCallbackServer', {
-							group_id: groupId,
-							server_id: staticData.serverId,
-						});
-					} catch (error) {
-						// Already removed by hand: nothing left to delete.
-						if (!matches(error, /not found|does not exist|doesn't exist/i)) {
-							throw new NodeApiError(this.getNode(), error as JsonObject);
-						}
-					}
+					// Already removed by hand: VK answers "not found", and there is nothing left to delete.
+					await vkRequest(
+						this,
+						'groups.deleteCallbackServer',
+						{ group_id: groupId, server_id: staticData.serverId },
+						{ acceptCodes: [SERVER_NOT_FOUND_CODE] },
+					);
 				}
 				delete staticData.serverId;
 				delete staticData.groupId;

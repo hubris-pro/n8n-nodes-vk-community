@@ -197,6 +197,12 @@ describe('webhook registration', () => {
 		expect(staticData).toEqual({ serverId: 77, groupId: 5, secret: add.secret_key });
 	});
 
+	it('create: refuses to start without any event and calls nothing on VK', async () => {
+		const { ctx, calls } = hookContext({ events: [], options: {} }, baseAnswers());
+		await expect(hooks.create.call(ctx)).rejects.toThrow('Select at least one event in "Trigger On"');
+		expect(calls).toHaveLength(0);
+	});
+
 	it('create: skips bot features when the option is off', async () => {
 		const { ctx, calls } = hookContext(
 			{ events: ['message_new'], options: { enableBotFeatures: false } },
@@ -299,7 +305,7 @@ describe('webhook registration', () => {
 			{ events: [] },
 			(call) =>
 				call.method === 'groups.deleteCallbackServer'
-					? vkError(118, 'Callback server not found')
+					? vkError(104, 'Not found')
 					: baseAnswers()(call),
 			{ serverId: 77, groupId: 5, secret: 's' },
 		);
