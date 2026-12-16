@@ -1,0 +1,68 @@
+{
+	"name": "n8n-nodes-vk-community",
+	"version": "0.2.0",
+	"publishConfig": {
+		"access": "public"
+	},
+	"description": "n8n nodes for VK (VKontakte) communities: bot messages with keyboards and files, wall posts and comments, members, and a Callback API trigger that registers itself",
+	"license": "MIT",
+	"homepage": "https://github.com/wildbots-dev/n8n-nodes-vk-community#readme",
+	"keywords": [
+		"n8n-community-node-package",
+		"n8n",
+		"vk",
+		"vkontakte",
+		"bot",
+		"chatbot"
+	],
+	"author": {
+		"name": "Wildbots",
+		"email": "hello@wildbots.ru",
+		"url": "https://wildbots.ru"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/wildbots-dev/n8n-nodes-vk-community.git"
+	},
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"build:watch": "tsc --watch",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"test": "vitest run",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/VkApi.credentials.js",
+			"dist/credentials/VkIdOAuth2Api.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/VkCommunity/VkCommunity.node.js",
+			"dist/nodes/VkCommunityTrigger/VkCommunityTrigger.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "*",
+		"eslint": "9.39.4",
+		"flatted": "^3.4.4",
+		"n8n-workflow": "*",
+		"prettier": "3.8.3",
+		"release-it": "20.2.0",
+		"typescript": "5.9.3",
+		"vitest": "^3.2.0"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}
