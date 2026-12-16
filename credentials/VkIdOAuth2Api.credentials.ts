@@ -9,7 +9,7 @@ export class VkIdOAuth2Api implements ICredentialType {
 
 	icon: Icon = { light: 'file:../icons/vk.svg', dark: 'file:../icons/vk.svg' };
 
-	documentationUrl = 'https://github.com/wildbots-dev/n8n-nodes-vk-community#credentials';
+	documentationUrl = 'https://github.com/hubris-pro/n8n-nodes-vk-community#credentials';
 
 	properties: INodeProperties[] = [
 		{

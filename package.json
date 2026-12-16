@@ -6,7 +6,7 @@
 	},
 	"description": "n8n nodes for VK (VKontakte) communities: bot messages with keyboards and files, wall posts and comments, members, and a Callback API trigger that registers itself",
 	"license": "MIT",
-	"homepage": "https://github.com/wildbots-dev/n8n-nodes-vk-community#readme",
+	"homepage": "https://github.com/hubris-pro/n8n-nodes-vk-community#readme",
 	"keywords": [
 		"n8n-community-node-package",
 		"n8n",
@@ -22,7 +22,7 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/wildbots-dev/n8n-nodes-vk-community.git"
+		"url": "https://github.com/hubris-pro/n8n-nodes-vk-community.git"
 	},
 	"engines": {
 		"node": ">=22"

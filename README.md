@@ -78,6 +78,10 @@ Requires n8n 1.x or later. Tested on n8n 2.50. Node.js 22 or newer.
 - Breaking: the credential no longer has Confirmation String, Secret Key and Service Key; the trigger registers itself. An empty "Trigger On" list is no longer "all events".
 - New: VK ID credential, many message, wall, user and group operations, keyboards, file upload, 23 trigger events. See [CHANGELOG.md](CHANGELOG.md).
 
+## Maintainer
+
+Developed and maintained by [Wildbots](https://wildbots.ru), the team behind [Hubris](https://hubris.pro). The source lives in our GitHub organization [hubris-pro](https://github.com/hubris-pro).
+
 ## License
 
 MIT
