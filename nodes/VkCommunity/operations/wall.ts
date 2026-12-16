@@ -1,7 +1,7 @@
 import type { IDataObject, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 import { getGroupId, vkRequest } from '../lib/api';
-import { collectPages, parseId, readLimit } from '../lib/params';
+import { collectPages, parseId, readLimit, toUnixSeconds } from '../lib/params';
 import { toItem, toItems } from './types';
 
 /** Wall owner for community-token operations: the entered ID, or the community of the token when left at 0. */
@@ -12,28 +12,24 @@ async function resolveOwner(ctx: IExecuteFunctions, i: number): Promise<number> 
 
 /** VK ID operations have no community token to look the community up with, so the ID is required. */
 function requireOwner(ctx: IExecuteFunctions, i: number): number {
-	return parseId(ctx, ctx.getNodeParameter('vkIdOwnerId', i, 0), 'Owner ID', i);
+	return parseId(ctx, ctx.getNodeParameter('ownerId', i, 0), 'Owner ID', i);
 }
 
 export async function createPost(ctx: IExecuteFunctions, i: number): Promise<INodeExecutionData[]> {
 	const ownerId = await resolveOwner(ctx, i);
 	const message = ctx.getNodeParameter('message', i, '') as string;
 	const fields = ctx.getNodeParameter('additionalFields', i, {}) as IDataObject;
-	const link = String(fields.link ?? '').trim();
+	const link = String(fields.attachments ?? '').trim();
 	if (message === '' && link === '') {
 		throw new NodeOperationError(ctx.getNode(), 'Add a message or a link to the post', {
 			itemIndex: i,
 		});
 	}
-	let publishDate: number | undefined;
-	if (fields.publishDate) {
-		const ms = new Date(String(fields.publishDate)).getTime();
-		if (Number.isNaN(ms)) {
-			throw new NodeOperationError(ctx.getNode(), 'Publish Date is not a valid date', {
-				itemIndex: i,
-			});
-		}
-		publishDate = Math.floor(ms / 1000);
+	const publishDate = toUnixSeconds(fields.publish_date, ctx.getTimezone());
+	if (Number.isNaN(publishDate)) {
+		throw new NodeOperationError(ctx.getNode(), 'Publish Date is not a valid date', {
+			itemIndex: i,
+		});
 	}
 	const result = await vkRequest<{ post_id: number }>(ctx, 'wall.post', {
 		owner_id: ownerId,

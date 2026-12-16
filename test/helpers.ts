@@ -58,6 +58,7 @@ export function fakeContext(
 			const value = params[name];
 			return value === undefined ? fallback : value;
 		},
+		getTimezone: () => 'UTC',
 		getCredentials: async () => ({ accessToken: 't', apiVersion: '5.199' }),
 		helpers,
 		...rest,

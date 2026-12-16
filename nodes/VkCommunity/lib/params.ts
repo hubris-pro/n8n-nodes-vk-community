@@ -96,3 +96,47 @@ export function readLimit(
 	const returnAll = ctx.getNodeParameter('returnAll', itemIndex, false) as boolean;
 	return returnAll ? undefined : (ctx.getNodeParameter(limitName, itemIndex, 20) as number);
 }
+
+const NAIVE_DATE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/;
+
+/** Offset (ms) of a time zone from UTC at the given instant. */
+function zoneOffsetMs(instant: number, timeZone: string): number {
+	const parts = new Intl.DateTimeFormat('en-US', {
+		timeZone,
+		hourCycle: 'h23',
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
+		hour: '2-digit',
+		minute: '2-digit',
+		second: '2-digit',
+	}).formatToParts(new Date(instant));
+	const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+	const local = Date.UTC(
+		get('year'),
+		get('month') - 1,
+		get('day'),
+		get('hour'),
+		get('minute'),
+		get('second'),
+	);
+	return local - Math.floor(instant / 1000) * 1000;
+}
+
+/**
+ * Unix seconds for a date that is a number (already unix seconds), or text. Text with an offset
+ * (`Z`, `+03:00`) is an exact moment; text without one is wall-clock time in `timeZone`.
+ * Returns undefined for an empty value or 0, and NaN for text that is not a date.
+ */
+export function toUnixSeconds(value: unknown, timeZone: string): number | undefined {
+	if (value === undefined || value === null || value === '' || value === 0) return undefined;
+	const text = String(value).trim();
+	if (typeof value === 'number' || /^\d+$/.test(text)) return Number(text) || undefined;
+	const naive = NAIVE_DATE.exec(text);
+	if (!naive) return Math.floor(new Date(text).getTime() / 1000);
+	const [, y, mo, d, h = '0', mi = '0', s = '0'] = naive;
+	const wallClock = Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s));
+	// The offset depends on the instant, so correct the first guess once (matters near DST changes).
+	const guess = wallClock - zoneOffsetMs(wallClock, timeZone);
+	return Math.floor((wallClock - zoneOffsetMs(guess, timeZone)) / 1000);
+}

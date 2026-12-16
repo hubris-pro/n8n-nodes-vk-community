@@ -48,7 +48,7 @@ export const wallFields: INodeProperties[] = [
 	},
 	{
 		displayName: 'Owner ID',
-		name: 'vkIdOwnerId',
+		name: 'ownerId',
 		type: 'number',
 		required: true,
 		default: 0,
@@ -82,7 +82,7 @@ export const wallFields: INodeProperties[] = [
 			},
 			{
 				displayName: 'Link',
-				name: 'link',
+				name: 'attachments',
 				type: 'string',
 				default: '',
 				placeholder: 'https://example.com',
@@ -91,7 +91,7 @@ export const wallFields: INodeProperties[] = [
 			},
 			{
 				displayName: 'Publish Date',
-				name: 'publishDate',
+				name: 'publish_date',
 				type: 'dateTime',
 				default: '',
 				description: 'Schedule the post for this date and time instead of publishing it now',

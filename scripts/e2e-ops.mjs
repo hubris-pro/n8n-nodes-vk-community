@@ -132,8 +132,8 @@ await check('wall create comment', [vkNode('VK', { resource: 'wall', operation: 
 
 // ---------- Wall (VK ID) ----------
 if (vkid) {
-	await check('wall get posts (VK ID)', [vkNode('VK', { resource: 'wall', operation: 'getPosts', vkIdOwnerId: -GROUP_ID, returnAll: false, count: 2 }, vkid)], (r) => isOk(r) && r.items.length === 2 || `items=${r?.items?.length}`);
-	await check('wall delete post (VK ID)', [vkNode('VK', { resource: 'wall', operation: 'deletePost', vkIdOwnerId: -GROUP_ID, postId: POST_ID }, vkid)], isOk);
+	await check('wall get posts (VK ID)', [vkNode('VK', { resource: 'wall', operation: 'getPosts', ownerId: -GROUP_ID, returnAll: false, count: 2 }, vkid)], (r) => isOk(r) && r.items.length === 2 || `items=${r?.items?.length}`);
+	await check('wall delete post (VK ID)', [vkNode('VK', { resource: 'wall', operation: 'deletePost', ownerId: -GROUP_ID, postId: POST_ID }, vkid)], isOk);
 } else if (POST_ID) {
 	console.log(`VKID_CRED not set: delete post ${POST_ID} by hand`);
 }

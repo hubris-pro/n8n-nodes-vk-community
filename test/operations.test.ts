@@ -13,9 +13,9 @@ describe('Wall', () => {
 				ownerId: 0,
 				message: 'hello',
 				additionalFields: {
-					publishDate: '2030-01-01T00:00:00Z',
+					publish_date: '2030-01-01T00:00:00Z',
 					signed: true,
-					link: 'https://x.io',
+					attachments: 'https://x.io',
 				},
 			},
 			vkAnswers({ ...groupInfo, 'wall.post': { post_id: 9 } }),
@@ -29,6 +29,52 @@ describe('Wall', () => {
 			attachments: 'https://x.io',
 			publish_date: '1893456000',
 			signed: '1',
+		});
+	});
+
+	describe('createPost publish date', () => {
+		const publishDateSent = async (publish_date: unknown, timezone = 'UTC') => {
+			const { ctx, calls } = fakeContext(
+				{ ownerId: 0, message: 'hello', additionalFields: { publish_date } },
+				vkAnswers({ ...groupInfo, 'wall.post': { post_id: 9 } }),
+				{ getTimezone: () => timezone },
+			);
+			await wall.createPost(ctx, 0);
+			return calls[1].form.publish_date;
+		};
+		const utc = (...args: [number, number, number, number, number]) =>
+			String(Date.UTC(args[0], args[1] - 1, args[2], args[3], args[4]) / 1000);
+
+		it('reads a date without an offset in the workflow time zone', async () => {
+			expect(await publishDateSent('2030-01-01T12:00:00', 'Europe/Moscow')).toBe(
+				utc(2030, 1, 1, 9, 0),
+			);
+			expect(await publishDateSent('2030-07-01T12:00:00', 'America/New_York')).toBe(
+				utc(2030, 7, 1, 16, 0),
+			);
+		});
+
+		it('keeps an explicit offset whatever the workflow time zone is', async () => {
+			expect(await publishDateSent('2030-01-01T12:00:00+03:00', 'America/New_York')).toBe(
+				utc(2030, 1, 1, 9, 0),
+			);
+			expect(await publishDateSent('2030-01-01T09:00:00Z', 'Europe/Moscow')).toBe(
+				utc(2030, 1, 1, 9, 0),
+			);
+		});
+
+		it('treats a number as unix seconds, as 0.1.x did', async () => {
+			expect(await publishDateSent(1893456000, 'Europe/Moscow')).toBe('1893456000');
+			expect(await publishDateSent('1893456000', 'Europe/Moscow')).toBe('1893456000');
+		});
+
+		it('leaves the post unscheduled for 0 or an empty value', async () => {
+			expect(await publishDateSent(0)).toBeUndefined();
+			expect(await publishDateSent('')).toBeUndefined();
+		});
+
+		it('rejects text that is not a date', async () => {
+			await expect(publishDateSent('someday')).rejects.toThrow('Publish Date is not a valid date');
 		});
 	});
 
@@ -49,7 +95,7 @@ describe('Wall', () => {
 	it('getPosts pages by 100 with the VK ID credential', async () => {
 		const page = (n: number) => Array.from({ length: n }, (_, k) => ({ id: k }));
 		const { ctx, calls } = fakeContext(
-			{ vkIdOwnerId: -5, returnAll: true, filter: 'owner', offset: 0 },
+			{ ownerId: -5, returnAll: true, filter: 'owner', offset: 0 },
 			vkAnswers({
 				'wall.get': (call) => ({ count: 150, items: page(call.form.offset === '0' ? 100 : 50) }),
 			}),
@@ -63,7 +109,7 @@ describe('Wall', () => {
 
 	it('deletePost uses the VK ID credential', async () => {
 		const { ctx, calls } = fakeContext(
-			{ vkIdOwnerId: -5, postId: 3 },
+			{ ownerId: -5, postId: 3 },
 			vkAnswers({ 'wall.delete': 1 }),
 		);
 		await wall.deletePost(ctx, 0);
