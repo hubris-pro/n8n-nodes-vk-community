@@ -15,8 +15,11 @@ export const UPLOAD_ATTEMPTS = 4;
 /** Pause before the next attempt; tests set it to 0. */
 export const uploadRetryDelay = { ms: 1500 };
 
-/** HTTP statuses of the upload server that are not about the file itself. */
-const RETRYABLE_UPLOAD_STATUS = new Set([405, 408, 429]);
+/**
+ * HTTP statuses that are about the file itself; another server would refuse it too. Any other
+ * failure (seen live: 404, 405, 500, 504) is a broken upload server and worth a fresh URL.
+ */
+const FILE_REJECTED_STATUS = new Set([413, 415]);
 
 type PostResult =
 	| { ok: true; data: IDataObject }
@@ -101,8 +104,7 @@ async function postFile(
 				itemIndex,
 			},
 		);
-		const retryable =
-			response.statusCode >= 500 || RETRYABLE_UPLOAD_STATUS.has(response.statusCode);
+		const retryable = !FILE_REJECTED_STATUS.has(response.statusCode);
 		return { ok: false, retryable, error };
 	}
 	const parsed = parseUploadResponse(response.body);

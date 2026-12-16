@@ -129,7 +129,7 @@ describe('uploadAttachment', () => {
 			expect(helpers.httpRequest).toHaveBeenCalledTimes(UPLOAD_ATTEMPTS);
 		});
 
-		it('treats 405 of a broken upload server as retryable', async () => {
+		it('treats 404 and 405 of a broken upload server as retryable', async () => {
 			const { ctx, helpers } = fakeContext(
 				{},
 				vkAnswers({
@@ -137,7 +137,9 @@ describe('uploadAttachment', () => {
 					'photos.saveMessagesPhoto': [{ id: 9, owner_id: 1 }],
 				}),
 			);
-			helpers.httpRequest.mockResolvedValueOnce({ statusCode: 405, body: 'Not Allowed' });
+			helpers.httpRequest
+				.mockResolvedValueOnce({ statusCode: 404, body: 'Not Found' })
+				.mockResolvedValueOnce({ statusCode: 405, body: 'Not Allowed' });
 			await expect(
 				uploadAttachment(ctx, 0, 1, 'photo', Buffer.from('x'), 'a.png', 'image/png'),
 			).resolves.toBe('photo1_9');
