@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Wall → Create Post: the Link field is now called **Attachments** and explains how to attach a photo from an album (`photo-123456_457239017`) and how to combine several attachments. Workflows keep working: the parameter name did not change.
+- README: how to attach an album photo to a wall post.
+
 ## 0.2.0
 
 A rewrite for the current VK API. Check your workflows before updating.

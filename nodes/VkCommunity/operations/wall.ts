@@ -19,9 +19,9 @@ export async function createPost(ctx: IExecuteFunctions, i: number): Promise<INo
 	const ownerId = await resolveOwner(ctx, i);
 	const message = ctx.getNodeParameter('message', i, '') as string;
 	const fields = ctx.getNodeParameter('additionalFields', i, {}) as IDataObject;
-	const link = String(fields.attachments ?? '').trim();
-	if (message === '' && link === '') {
-		throw new NodeOperationError(ctx.getNode(), 'Add a message or a link to the post', {
+	const attachments = String(fields.attachments ?? '').trim();
+	if (message === '' && attachments === '') {
+		throw new NodeOperationError(ctx.getNode(), 'Add a message or an attachment to the post', {
 			itemIndex: i,
 		});
 	}
@@ -35,7 +35,7 @@ export async function createPost(ctx: IExecuteFunctions, i: number): Promise<INo
 		owner_id: ownerId,
 		from_group: true,
 		message,
-		attachments: link,
+		attachments,
 		publish_date: publishDate,
 		signed: fields.signed === true ? true : undefined,
 		close_comments: fields.closeComments === true ? true : undefined,

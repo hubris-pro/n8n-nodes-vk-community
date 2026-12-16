@@ -57,7 +57,8 @@ The option **Enable Bot Features** (on by default) turns on "Bots capabilities" 
 ## Limits of VK worth knowing
 
 - **Keyboards need "Bots capabilities"** (*Manage → Messages → Bot settings*). Without it VK answers error 912. The trigger or Group → Enable Bot Features switch it on.
-- **No photos or files on the wall.** VK does not give new apps the wall and photos rights through VK ID, and a community token cannot upload wall photos. Create Post can attach a link or an existing VK object only.
+- **No photos or files on the wall.** VK does not give new apps the wall and photos rights through VK ID, and a community token cannot upload wall photos. Create Post attaches objects already on VK through **Attachments**, see below.
+- **A photo from an album** goes into Create Post → Additional Fields → **Attachments** as `photo<owner_id>_<id>`, for example `photo-123456_457239017`. Copy it from the photo's address on VK (in a long address, take the part before `%2F`). Separate several attachments with commas: `photo-123456_457239017,https://example.com`. A link to the photo page does not work: VK answers "No photo given". A community token cannot list albums (error 27), so the ID comes from you or from an earlier step.
 - **No post editing.** VK gives no token that can edit wall posts.
 - **Pin works only in group chats** (Peer ID from 2000000000). A personal dialog answers "peer_id is invalid".
 - Get Posts and Delete Post need the numeric community ID of the wall (for example `-123456`) because the VK ID token cannot look it up; Group → Get Info shows it.

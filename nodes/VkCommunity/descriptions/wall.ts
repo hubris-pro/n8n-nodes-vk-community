@@ -74,20 +74,20 @@ export const wallFields: INodeProperties[] = [
 		displayOptions: show('wall', ['createPost']),
 		options: [
 			{
+				displayName: 'Attachments',
+				name: 'attachments',
+				type: 'string',
+				default: '',
+				placeholder: 'photo-123456_457239017,https://example.com',
+				description:
+					"Comma-separated objects already on VK and a link. A photo from an album looks like photo-123456_457239017: copy it from the photo's address on VK. A link to the photo page does not attach the photo. Community tokens cannot upload new photos or files to the wall.",
+			},
+			{
 				displayName: 'Close Comments',
 				name: 'closeComments',
 				type: 'boolean',
 				default: false,
 				description: 'Whether to turn off comments under the post',
-			},
-			{
-				displayName: 'Link',
-				name: 'attachments',
-				type: 'string',
-				default: '',
-				placeholder: 'https://example.com',
-				description:
-					'A link to attach to the post. VK does not let community tokens attach uploaded photos or files to wall posts, so only links and existing VK objects can be attached.',
 			},
 			{
 				displayName: 'Publish Date',
