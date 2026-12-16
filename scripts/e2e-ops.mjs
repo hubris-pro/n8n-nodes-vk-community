@@ -76,7 +76,8 @@ await check('message check allowed', [vkNode('VK', msg('checkAllowed', { userId:
 await check('message send typing', [vkNode('VK', msg('sendTyping'), creds)], isOk);
 res = await check('message send text', [vkNode('VK', msg('send', { messageText: 'e2e VK node: plain text (will be deleted)' }), creds)], (r) => isOk(r) && !!remember(r));
 const editId = first(res).conversation_message_id;
-const longText = Array.from({ length: 60 }, (_, i) => `Line ${i + 1}: проверка длинного текста в теле формы.`).join('\n');
+// non-ASCII on purpose: checks UTF-8 in the form body
+const longText = Array.from({ length: 60 }, (_, i) => `Line ${i + 1}: \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u0434\u043b\u0438\u043d\u043d\u043e\u0433\u043e \u0442\u0435\u043a\u0441\u0442\u0430 \u0432 \u0442\u0435\u043b\u0435 \u0444\u043e\u0440\u043c\u044b.`).join('\n');
 res = await check('message send long text', [vkNode('VK', msg('send', { messageText: longText }), creds)], (r) => isOk(r) && !!remember(r));
 res = await check(
 	'message send buttons (inline)',

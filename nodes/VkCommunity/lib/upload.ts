@@ -22,7 +22,7 @@ type PostResult =
 	| { ok: true; data: IDataObject }
 	| { ok: false; retryable: boolean; error: NodeApiError | NodeOperationError };
 
-/** At least 5 minutes, plus 1 second per megabyte for large files. */
+/** 5 minutes, or 1 second per megabyte, whichever is longer. */
 export function uploadTimeoutMs(size: number): number {
 	return Math.max(300_000, Math.ceil(size / 1000));
 }

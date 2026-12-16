@@ -153,7 +153,7 @@ export const messageFields: INodeProperties[] = [
 							},
 						],
 						default: 'default',
-						description: 'Button color;	applies to text and callback buttons',
+						description: 'Button color. Applies to text and callback buttons',
 					},
 					{
 						displayName: 'Link',

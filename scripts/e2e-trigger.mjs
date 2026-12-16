@@ -81,7 +81,7 @@ if (STAGE === 'up') {
 					operation: 'send',
 					peerId: PEER_ID,
 					messageText: 'e2e VK trigger: press the button',
-					buttons: { button: [{ row: 1, label: 'Нажми меня', type: 'callback', color: 'positive', payload: '{"e2e":1}' }] },
+					buttons: { button: [{ row: 1, label: 'Press me', type: 'callback', color: 'positive', payload: '{"e2e":1}' }] },
 					additionalFields: { inline: true },
 				},
 				{ vkApi: community },
