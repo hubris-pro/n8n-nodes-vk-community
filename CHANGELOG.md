@@ -1,0 +1,20 @@
+# Changelog
+
+## 0.2.0
+
+A rewrite for the current VK API. Check your workflows before updating.
+
+- **Breaking:** the Wall → Edit Post operation is removed. VK gives no token that can edit posts to new apps.
+- **Breaking:** the trigger no longer has manual fields for the confirmation string, the secret key or the service key. It registers itself in the Callback API, confirms the address, generates a secret and removes everything when the workflow is deactivated.
+- **Breaking:** Wall → Create Post fields changed: `publish_date` is now a date picker (Publish Date), `from_group` is always on, and `attachments` is replaced by Link. Files cannot be attached to wall posts with a community token.
+- **Breaking:** the VK Community API credential now sends the token in the `Authorization` header and has an API Version field. Existing tokens keep working.
+- New credential **VK ID OAuth2 API**, used only by Wall → Get Posts and Delete Post.
+- Message: Edit, Delete, Get, Get Conversations, Send Typing, Mark as Read, Pin, Unpin, Answer Button Press, Check If Messages Allowed. Send now builds keyboards in the UI, uploads photos and files from binary fields and returns `conversation_message_id`. Get History can return everything.
+- Wall: Create Comment. User: Get. Group: Get Info, Get Members, Is Member, Enable Bot Features.
+- Trigger: 23 Callback API events, secret check, optional "Bots capabilities" switch-on.
+- Requests are retried on VK errors 6, 9 and 10; an expired VK ID token is refreshed once; error 912 explains how to enable bot features.
+- The node can be used as an AI Agent tool.
+
+## 0.1.2
+
+Initial public version: Message Send and Get History, Wall Create/Get/Edit/Delete Post, and a Callback API trigger.
